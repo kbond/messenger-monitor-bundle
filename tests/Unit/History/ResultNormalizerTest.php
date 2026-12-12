@@ -70,6 +70,24 @@ final class ResultNormalizerTest extends TestCase
         $this->assertSame($message->getDebug(), $result['debug']);
     }
 
+    /** @test */
+    public function email_headers_can_be_omitted(): void
+    {
+        $message = $this->sentEmailWithDebug();
+        $result = (new ResultNormalizer(__DIR__, false, false))->normalize($message);
+
+        $this->assertSame(['id' => $message->getMessageId()], $result);
+    }
+
+    /** @test */
+    public function omitting_email_details_also_omits_smtp_debug(): void
+    {
+        $message = $this->sentEmailWithDebug();
+        $result = (new ResultNormalizer(__DIR__, true, false))->normalize($message);
+
+        $this->assertSame(['id' => $message->getMessageId()], $result);
+    }
+
     /**
      * @test
      */

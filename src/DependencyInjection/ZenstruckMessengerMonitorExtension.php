@@ -46,10 +46,18 @@ final class ZenstruckMessengerMonitorExtension extends ConfigurableExtension imp
                         ->arrayNode('email')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                ->booleanNode('store_details')
+                                    ->info('Whether to store email recipients in descriptions and email headers in handler results.')
+                                    ->defaultTrue()
+                                ->end()
                                 ->booleanNode('store_smtp_debug')
                                     ->info('Whether to store the SMTP debug transcript in email handler results.')
                                     ->defaultFalse()
                                 ->end()
+                            ->end()
+                            ->validate()
+                                ->ifTrue(static fn(array $email) => !$email['store_details'] && $email['store_smtp_debug'])
+                                ->thenInvalid('storage.email.store_smtp_debug requires storage.email.store_details to be enabled.')
                             ->end()
                         ->end()
                         ->arrayNode('exclude')
@@ -117,6 +125,9 @@ final class ZenstruckMessengerMonitorExtension extends ConfigurableExtension imp
 
         if (\class_exists(MessageEvent::class)) {
             $loader->load('mailer.php');
+            $container->getDefinition('.zenstruck_messenger_monitor.event_listener.auto_stamp_emails')
+                ->setArgument(0, $mergedConfig['storage']['email']['store_details'] ?? true)
+            ;
         }
 
         if ($entity = $mergedConfig['storage']['orm']['entity_class'] ?? null) {
@@ -134,6 +145,7 @@ final class ZenstruckMessengerMonitorExtension extends ConfigurableExtension imp
             ;
             $container->getDefinition('.zenstruck_messenger_monitor.history.result_normalizer')
                 ->setArgument(1, $mergedConfig['storage']['email']['store_smtp_debug'])
+                ->setArgument(2, $mergedConfig['storage']['email']['store_details'])
             ;
 
             if (!$mergedConfig['storage']['auto_stamp']) {
