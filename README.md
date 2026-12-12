@@ -268,6 +268,12 @@ When Symfony Mailer queues an `Email`, the bundle automatically uses its subject
 description and includes the recipient when there is exactly one. A Mailer `TagHeader`
 (`X-Tag`) is also copied to the message's monitoring tags.
 
+The `Bcc` header is excluded from stored email headers. SMTP debug is omitted from stored
+handler results by default. Set `storage.email.store_smtp_debug: true` to keep it when
+troubleshooting. The transcript can contain every SMTP recipient, including Bcc, and server
+details. This setting affects new history entries only; previously stored transcripts remain
+until their entries are purged.
+
 #### Message Flows
 
 On Symfony 8.2+, enable [identity stamps](https://symfony.com/doc/8.2/messenger.html#messenger-identity-stamps)
@@ -884,6 +890,10 @@ zenstruck_messenger_monitor:
 
         # Whether to store message input in history by default.
         store_input:          false
+
+        email:
+            # SMTP debug includes recipients (including Bcc) and server details. Store only when needed.
+            store_smtp_debug: false
 
         # Message classes to disable monitoring for (can be abstract/interface)
         exclude:              []

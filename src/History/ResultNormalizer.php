@@ -30,7 +30,7 @@ use Zenstruck\Collection\ArrayCollection;
  */
 final class ResultNormalizer
 {
-    public function __construct(private string $projectDir)
+    public function __construct(private string $projectDir, private bool $storeSmtpDebug = false)
     {
     }
 
@@ -98,7 +98,7 @@ final class ResultNormalizer
         }
 
         if ($result instanceof SentMessage) {
-            return self::normalizeEmail($result);
+            return $this->normalizeEmail($result);
         }
 
         if (\is_object($result)) {
@@ -142,7 +142,7 @@ final class ResultNormalizer
     /**
      * @return array<string, mixed>
      */
-    private static function normalizeEmail(SentMessage $message): array
+    private function normalizeEmail(SentMessage $message): array
     {
         $original = $message->getOriginalMessage();
 
@@ -152,13 +152,19 @@ final class ResultNormalizer
 
         $headers = $original->getHeaders()->all();
         $headers = $headers instanceof \Traversable ? \iterator_to_array($headers) : $headers;
+        unset($headers['bcc']);
         $headers = \array_map(static fn(HeaderInterface $header) => $header->getBodyAsString(), $headers);
 
-        return [
+        $result = [
             'id' => $message->getMessageId(),
             'headers' => $headers,
-            'debug' => $message->getDebug(),
         ];
+
+        if ($this->storeSmtpDebug) {
+            $result['debug'] = $message->getDebug();
+        }
+
+        return $result;
     }
 
     private function normalizeTrace(\Throwable $exception): string

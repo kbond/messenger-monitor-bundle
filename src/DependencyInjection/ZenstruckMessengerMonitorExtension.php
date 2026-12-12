@@ -43,6 +43,15 @@ final class ZenstruckMessengerMonitorExtension extends ConfigurableExtension imp
                             ->info('Whether to store message input in history by default.')
                             ->defaultFalse()
                         ->end()
+                        ->arrayNode('email')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->booleanNode('store_smtp_debug')
+                                    ->info('Whether to store the SMTP debug transcript in email handler results.')
+                                    ->defaultFalse()
+                                ->end()
+                            ->end()
+                        ->end()
                         ->arrayNode('exclude')
                             ->info('Message classes to disable monitoring for (can be abstract/interface)')
                             ->scalarPrototype()
@@ -122,6 +131,9 @@ final class ZenstruckMessengerMonitorExtension extends ConfigurableExtension imp
             $container->getDefinition('.zenstruck_messenger_monitor.listener.receive_monitor_stamp')
                 ->setArgument(0, $mergedConfig['storage']['exclude'])
                 ->setArgument(2, $mergedConfig['storage']['store_input'])
+            ;
+            $container->getDefinition('.zenstruck_messenger_monitor.history.result_normalizer')
+                ->setArgument(1, $mergedConfig['storage']['email']['store_smtp_debug'])
             ;
 
             if (!$mergedConfig['storage']['auto_stamp']) {
